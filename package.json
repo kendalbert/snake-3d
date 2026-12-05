@@ -1,0 +1,13 @@
+{
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit false --outDir dist --rootDir src --allowJs false",
+    "dev": "npm run build && npx serve ."
+  },
+  "devDependencies": {
+    "@types/three": "^0.186.0",
+    "three": "^0.186.0",
+    "typescript": "^7",
+    "vue": "^3",
+    "vue-tsc": "^3.4.0"
+  }
+}
