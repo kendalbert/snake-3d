@@ -1,33 +1,75 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, ref } from 'vue'
 import { Scene } from 'public-logic'
 
 const canvas = ref<HTMLCanvasElement>()
-let controller = ref<Scene>()
+const handCanvas = ref<HTMLCanvasElement>()
 
-onMounted(() => controller.value = new Scene(canvas.value!, 20, 20))
-onBeforeUnmount(() => controller.value!.dispose())
+const controller = shallowRef<Scene>()
+const handError = ref("")
+const handLog = computed(() => {
+  const h = controller.value?.lastHandRecord?.value
+  if (h === undefined) return "Loading model..."
+  else if (h === null) return ""
+  else return `Thumb ${h.thumbExtended}\nIndex ${h.indexRad?.toPrecision(4)}`
+})
+
+onMounted(async () => {
+  controller.value = new Scene(canvas.value!, handCanvas.value!, 20, 20)
+  try { await controller.value.start() } catch (e) { handError.value = (e as Error).message }
+})
+
+onBeforeUnmount(() => controller.value?.dispose())
 </script>
 
 <template>
-  <div class="scene-stage">
+  <div id="scene">
     <canvas ref="canvas" />
-    <slot />
   </div>
+
+  <div id="cam-corner">
+    <canvas ref="handCanvas" />
+    <div id="hand-log">{{ handLog }}</div>
+    <div v-if="handError" id="hand-log">{{ handError }}</div>
+  </div>
+
+  <video id="cam" autoplay playsinline muted></video>
 </template>
 
 <style>
-.scene-stage {
-  min-height: 100vh;
-  min-width: 100vw;
-  display: grid;
-  place-items: center;
-}
+#scene {
+  display: flex;
+  justify-content: center;
+  align-items: center;
 
-.scene-stage canvas {
-  display: block;
+  min-width: 100vw;
+  min-height: 100vh;
+}
+#scene canvas {
+  position: relative;
   width: min(80%, 960px);
   height: min(80%, 540px);
   background: #202020;
+  border-radius: 16px;
+}
+
+#cam-corner {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  width: 240px;
+  max-height: 180px;
+  z-index: 1;
+}
+#cam-corner canvas {
+  width: 240px;
+  height: 180px;
+  background: #000;
+  border-radius: 16px;
+}
+#hand-log {
+  color: #0a0;
+  font-family: monospace;
+  white-space: pre-wrap;
 }
 </style>

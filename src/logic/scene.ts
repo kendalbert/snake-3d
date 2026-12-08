@@ -1,4 +1,6 @@
+import { shallowRef, type Ref } from 'vue'
 import * as THREE from 'three'
+import { PlayerHand, type HandRecord } from './PlayerHand.js'
 
 type Animate = (delta: number) => void
 
@@ -22,18 +24,20 @@ class Cell {
 }
 
 export class Scene {
-  scene: THREE.Scene
-  camera: THREE.PerspectiveCamera
-  renderer: THREE.WebGLRenderer
+  private scene: THREE.Scene
+  private camera: THREE.PerspectiveCamera
+  private renderer: THREE.WebGLRenderer
 
-  canvas: HTMLCanvasElement
-  resizeObserver: ResizeObserver
-  timer: THREE.Timer
+  private canvas: HTMLCanvasElement
+  private resizeObserver: ResizeObserver
+  private timer: THREE.Timer
 
-  width: number
-  height: number
-  toAnimate: Set<Animate>
-  cells: Cell[][]
+  private width: number
+  private height: number
+  private toAnimate: Set<Animate>
+  private cells: Cell[][]
+  private hand: PlayerHand
+  lastHandRecord: Ref<HandRecord | null | undefined> = shallowRef(undefined) // for logs
 
   #resize() {
     const width = this.canvas.clientWidth
@@ -43,16 +47,7 @@ export class Scene {
     this.camera.updateProjectionMatrix()
   }
 
-  // #add(anim: Animate) {
-  //     if (this.toAnimate.has(anim)) return
-  //     this.toAnimate.add(anim)
-  //   }
-  
-  // #remove(anim: Animate) {
-  //   this.toAnimate.delete(anim)
-  // }
-
-  constructor(canvas: HTMLCanvasElement, width: number, height: number) {
+  constructor(canvas: HTMLCanvasElement, handCanvas: HTMLCanvasElement, width: number, height: number) {
     // Scene, camera, renderer
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0x202020)
@@ -78,7 +73,7 @@ export class Scene {
       timer.update(time)
       const delta = timer.getDelta()
 
-      // camera.rotateOnAxis(new THREE.Vector3(0, 1, 0), delta * Math.PI / 20)
+      camera.rotateOnAxis(new THREE.Vector3(0, 1, 0), delta * Math.PI / 20)
       for (const anim of toAnimate) anim(delta)
       renderer.render(scene, camera)
     })
@@ -103,6 +98,17 @@ export class Scene {
     this.height = height
     this.toAnimate = toAnimate
     this.cells = cells
+
+    this.hand = new PlayerHand(handCanvas)
+    this.toAnimate.add(() => {
+        const r = this.hand.tick();
+        if (r !== this.lastHandRecord.value) this.lastHandRecord.value = r
+    })
+  }
+
+  async start() {
+    await this.hand.start()
+    this.lastHandRecord.value = null
   }
 
   dispose() {
@@ -114,6 +120,7 @@ export class Scene {
     this.timer.dispose()
 
     this.toAnimate.clear()
+    this.hand.dispose()
     this.scene.clear()
 
     for (const row of this.cells) {

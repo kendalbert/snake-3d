@@ -5,10 +5,9 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "allowJs": true,
     "paths": {
       "public-logic": ["./src/logic/public.ts"],
-      "three-addons": ["./src/three-addons.js"]
+      "@mediapipe/tasks-vision": ["./node_modules/@mediapipe/tasks-vision/vision.d.ts"]
     },
     "skipLibCheck": true
   },

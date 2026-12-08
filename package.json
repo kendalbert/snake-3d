@@ -4,6 +4,7 @@
     "dev": "npm run build && npx serve ."
   },
   "devDependencies": {
+    "@mediapipe/tasks-vision": "^1.0.1",
     "@types/three": "^0.186.0",
     "three": "^0.186.0",
     "typescript": "^7",

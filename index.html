@@ -3,19 +3,35 @@
 <head>
   <meta charset="utf-8" />
   <title>App</title>
-  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue3-sfc-loader/dist/vue3-sfc-loader.js"></script>
   <script type="importmap">
   {
     "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+      "vue": "https://cdn.jsdelivr.net/npm/vue@3/dist/vue.esm-browser.prod.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+      "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/vision_bundle.mjs"
     }
   }
   </script>
 </head>
 <body>
   <div id="app-root"></div>
-  <script type="module" src="./main.js"></script>
+  <script type="module">
+    import * as Vue from 'vue'
+    import * as LOGIC from './dist/logic/public.js'
+
+    const { loadModule } = window['vue3-sfc-loader']
+
+    const options = {
+      moduleCache: { vue: Vue, 'public-logic': LOGIC },
+      getFile: url => fetch(url).then(res => res.text()),
+      addStyle: t => document.head.append(Object.assign(document.createElement('style'), { textContent: t })),
+    }
+
+    const App = await loadModule('./src/display/App.vue', options)
+    Vue.createApp(App).mount('#app-root')
+    console.log("test")
+  </script>
 </body>
 </html>
