@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { Vec2 } from './Vec2.js'
 
 type PulserEmit = {pulser: CellPulser, intensity: number}
-const DEFAULT_COLOR = new THREE.Color(0xffffaa)
+const DEFAULT_COLOR = new THREE.Color(0x000000)
+const WALL_COLOR = new THREE.Color(0xbb0000)
 const EMISSIVE_GAIN = 2
 
 export class Cell {
@@ -29,35 +30,43 @@ export class Cell {
 
   reset() {
     this.emits = new Array()
-    this.applyEmits()
   }
 
   receive(emit: PulserEmit) {
     this.emits.push(emit)
   }
 
-  applyEmits() {
-    const emissionColor = new THREE.Color(0x000000)
+  applyEmits(height: number, width: number) {
+    let emissionColor = new THREE.Color(0x000000)
     let intensitySum = 0.0
-    let height = 0.0
+    let depth = 0.0
 
-    for (const emit of this.emits) {
-      emissionColor.r += emit.pulser.color.r * emit.intensity
-      emissionColor.g += emit.pulser.color.g * emit.intensity
-      emissionColor.b += emit.pulser.color.b * emit.intensity
-      intensitySum += emit.intensity
-      height = Math.max(height, emit.pulser.radius * emit.intensity)
+    if ( // if border, red and high
+      this.mesh.position.x === 0 || this.mesh.position.x === height - 1 ||
+      this.mesh.position.z === 0 || this.mesh.position.z === width - 1
+    ) {
+      emissionColor = WALL_COLOR
+      intensitySum = 1.0
+      depth = 1.0
+    } else { // if not border, look at pulsers
+      for (const emit of this.emits) {
+        emissionColor.r += emit.pulser.color.r * emit.intensity
+        emissionColor.g += emit.pulser.color.g * emit.intensity
+        emissionColor.b += emit.pulser.color.b * emit.intensity
+        intensitySum += emit.intensity
+        depth = Math.max(depth, emit.pulser.radius * emit.intensity)
+      }
+
+      if (intensitySum > 0) emissionColor.multiplyScalar(1 / intensitySum)
     }
 
-    if (intensitySum > 0) emissionColor.multiplyScalar(1 / intensitySum)
     const t = Math.min(1, intensitySum)
-
     const material = this.mesh.material as THREE.MeshStandardMaterial
     material.color = DEFAULT_COLOR.clone().lerp(emissionColor, t)
     material.emissive.copy(emissionColor)
     material.emissiveIntensity = t * EMISSIVE_GAIN
 
-    this.mesh.position.y = 0.5 + height
+    this.mesh.position.y = 0.5 + depth
     this.top = this.mesh.position.y + 0.5
   }
 

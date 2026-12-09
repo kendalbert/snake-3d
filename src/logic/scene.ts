@@ -10,6 +10,7 @@ import { Cell } from './cells.js'
 import { Snake } from './Snake.js'
 import { SceneInterface } from './SceneInterface.js'
 import { ScoreText } from './ScoreText.js'
+import { Vec2 } from './Vec2.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
@@ -54,7 +55,7 @@ export class Scene {
   constructor(canvas: HTMLCanvasElement, handCanvas: HTMLCanvasElement, width: number, height: number) {
     // Scene, camera, renderer, composer
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x202020)
+    scene.background = new THREE.Color(0x000000)
     // scene.add(new THREE.AmbientLight(0xffffff, 0.3))
 
     const pivot = new THREE.Object3D()
@@ -88,36 +89,6 @@ export class Scene {
 
     const toUpdate = new Set<Update>()
 
-    const int: SceneInterface = {
-      getCells: () => this.cells,
-      getHandRecord: () => this.lastHandRecord.value,
-      addScore: (score) => (this.scoreText) ? this.scoreText.score += score : undefined
-    }
-    renderer.setAnimationLoop((time) => {
-      timer.update(time)
-      const delta = timer.getDelta()
-
-      if (this.snake.dead) {
-        if (this.scoreText) this.lastScore.value = this.scoreText.score
-        this.bestScore.value = Math.max(this.bestScore.value, this.lastScore.value)
-        return
-      }
-
-      for (const cell of this.cells) cell.reset()
-      for (const update of toUpdate) update(delta, int)
-      for (const cell of this.cells) cell.applyEmits()
-
-      this.pivot.position.set(this.snake.pos.x, 0, this.snake.pos.z)
-      this.pivot.rotation.y = Math.PI / 2 - this.snake.theta
-
-      const start = this.snake.radius + 2.0
-      this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
-
-      camera.lookAt(this.snake.pos.x, 1.5, this.snake.pos.z)
-      composer.render()
-      // renderer.render(scene, camera)
-    })
-
     const cells: Cell[] = []
     for (let x = 0; x < height; x++) {
       for (let z = 0; z < width; z++) {
@@ -135,7 +106,7 @@ export class Scene {
     this.cells = cells
     this.pivot = pivot
 
-    this.snake = new Snake(this.height/4, this.width/2)
+    this.snake = new Snake()
     this.toUpdate.add((delta, int) => this.snake.update(delta, int))
 
     this.hand = new PlayerHand(handCanvas)
@@ -145,11 +116,51 @@ export class Scene {
     })
   }
 
-  async start() {
+  async init() {
     const font = await ScoreText.loadFont()
     this.scoreText = new ScoreText(this.scene, font)
     await this.hand.start()
     this.lastHandRecord.value = null
+  }
+
+  start() {
+    // Reset objects
+    this.snake.reset(this.height/4, this.width/2)
+    this.scoreText?.reset()
+    this.timer.reset()
+
+    // Set main loop
+    const int: SceneInterface = {
+      getCells: () => this.cells,
+      getWorldDims: () => new Vec2(this.height, this.width),
+      getHandRecord: () => this.lastHandRecord.value,
+      addScore: (score) => (this.scoreText) ? this.scoreText.score += score : undefined
+    }
+
+    this.renderer.setAnimationLoop((time) => {
+      this.timer.update(time)
+      const delta = this.timer.getDelta()
+
+      if (this.snake.dead) {
+        if (this.scoreText) this.lastScore.value = this.scoreText.score
+        this.bestScore.value = Math.max(this.bestScore.value, this.lastScore.value)
+        this.start()
+      }
+
+      for (const cell of this.cells) cell.reset()
+      for (const update of this.toUpdate) update(delta, int)
+      for (const cell of this.cells) cell.applyEmits(this.width, this.height)
+
+      this.pivot.position.set(this.snake.pos.x, 0, this.snake.pos.z)
+      this.pivot.rotation.y = Math.PI / 2 - this.snake.theta
+
+      const start = this.snake.radius + 2.0
+      this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
+
+      this.camera.lookAt(this.snake.pos.x, 1.5, this.snake.pos.z)
+      this.composer.render()
+      // this.renderer.render(scene, camera)
+    })
   }
 
   dispose() {

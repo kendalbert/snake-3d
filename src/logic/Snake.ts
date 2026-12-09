@@ -3,23 +3,21 @@ import { Vec2 } from './Vec2.js'
 import { Cell, CellPulser } from './cells.js'
 import { SceneInterface } from './SceneInterface.js'
 
+const INITIAL_LENGTH = 50
+
 export class Snake {
-	pos: Vec2
+	pos: Vec2 = new Vec2(0, 0)
   theta: number = 0.0
-  dead: boolean = false
+  dead: boolean = true
 	
   readonly radius: number = 0.6
-	private length: number = 50
+	private length: number = INITIAL_LENGTH
 	private density: number = 0.5
 	private speed: number = 7.0
   private dirSpeed: number = 2.5
 	
 	private posSnapshots: Vec2[] = new Array()
   private elapsedTime = 0.0
-
-  constructor(x: number, z: number) {
-    this.pos = new Vec2(x, z)
-  }
 
   #updateSnapshots() {
     let last = this.posSnapshots.at(-1)
@@ -51,10 +49,17 @@ export class Snake {
     }
   }
 
-  #checkDeath() {
+  #checkDeath(worldDims: Vec2) {
     if (this.dead) return
-
     this.dead = true
+
+    // Collision with border
+    if (
+      this.pos.x <= 1 + this.radius || this.pos.x >= worldDims.x - 1 - this.radius ||
+      this.pos.z <= 1 + this.radius || this.pos.z >= worldDims.z - 1 - this.radius
+    ) return
+
+    // Collision with itself
     for (const snap of this.posSnapshots.slice(1, -1)) {
       if (this.pos.minus(snap).length() < this.density) return
     }
@@ -70,9 +75,17 @@ export class Snake {
       scene.addScore(20)
     }
   }
+
+  reset(x: number, z: number) {
+    this.pos = new Vec2(x, z)
+    this.length = INITIAL_LENGTH
+    this.elapsedTime = 0.0
+    this.posSnapshots = new Array()
+    this.dead = false
+  }
 	
 	update(delta: number, scene: SceneInterface) {
-    this.#checkDeath()
+    this.#checkDeath(scene.getWorldDims())
     this.#addScore(delta, scene)
 
     // Update angle

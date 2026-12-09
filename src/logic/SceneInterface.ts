@@ -1,8 +1,10 @@
 import { Cell } from "./cells";
 import { HandRecord } from "./PlayerHand";
+import { Vec2 } from "./Vec2";
 
 export interface SceneInterface {
   getCells: () => Cell[]
+  getWorldDims: () => Vec2
   getHandRecord: () => HandRecord | null | undefined
   addScore: (score: number) => void
 }

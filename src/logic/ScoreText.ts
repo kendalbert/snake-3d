@@ -20,18 +20,23 @@ export class ScoreText {
   private group = new THREE.Group()
   private chars: THREE.Mesh[] = []
   private font: Font
-  private _previous_score = 0
+  private _previous_score = -1
 
   constructor(parent: THREE.Object3D, font: Font) {
     this.font = font
     parent.add(this.group)
   }
 
+  reset() {
+    this.score = 0
+    this._previous_score = -1
+  }
+
   static async loadFont(): Promise<Font> {
     return new FontLoader().loadAsync(FONT_URL)
   }
 
-  rebuildGlyphs() {
+  #rebuildGlyphs() {
     if (this.score === this._previous_score && this.chars.length) {
       this._previous_score = this.score
       return
@@ -69,7 +74,7 @@ export class ScoreText {
     start: number,
     topAt: (x: number, z: number) => number,
   ) {
-    this.rebuildGlyphs()
+    this.#rebuildGlyphs()
     const rightX = -Math.cos(snakeAngle)
     const rightZ = Math.sin(snakeAngle)
 

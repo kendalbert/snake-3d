@@ -15,8 +15,9 @@ const handLog = computed(() => {
 })
 
 onMounted(async () => {
-  controller.value = new Scene(canvas.value!, handCanvas.value!, 100, 100)
-  try { await controller.value.start() } catch (e) { handError.value = (e as Error).message }
+  controller.value = new Scene(canvas.value!, handCanvas.value!, 60, 60)
+  try { await controller.value.init() } catch (e) { handError.value = (e as Error).message }
+  controller.value.start()
 })
 
 onBeforeUnmount(() => controller.value?.dispose())
