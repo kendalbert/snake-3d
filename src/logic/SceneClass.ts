@@ -16,7 +16,7 @@ import { AudioSource } from './AudioSource.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
-export class Scene {
+export class SceneClass {
   readonly width: number
   readonly height: number
   readonly lastHandRecord: Ref<HandRecord | null | undefined> = shallowRef(undefined) // for logs
