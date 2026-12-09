@@ -1,11 +1,14 @@
 import * as THREE from 'three'
 import { Vec2 } from './Vec2.js'
 
-type PulserEmit = {pulser: CellPulser, intensity: number}
 const DEFAULT_COLOR = new THREE.Color(0x000000)
 const WALL_COLOR = new THREE.Color(0x990000)
 const EMISSIVE_GAIN = 2
 
+// Request to add a height and color on a (not necessarly integer) position on the grid
+type PulserEmit = {pulser: CellPulser, intensity: number}
+
+// Main object used for visuals
 export class Cell {
   readonly pos: Vec2
   top: number = 0.5
@@ -36,6 +39,7 @@ export class Cell {
     this.emits.push(emit)
   }
 
+  // Process all the visual requests that touches that cell
   applyEmits(height: number, width: number) {
     let emissionColor = new THREE.Color(0x000000)
     let intensitySum = 0.0
@@ -76,6 +80,7 @@ export class Cell {
   }
 }
 
+// Used to request a visual change on the cell grid
 export class CellPulser {
   readonly color: THREE.Color
   readonly pos: Vec2
@@ -87,6 +92,7 @@ export class CellPulser {
     this.radius = radius
   }
 
+  // Emits with less intensity if farther away from the cell
   emit(cells: Cell[]) {
     for (const cell of cells) {
       // Compute intensity

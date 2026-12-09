@@ -3,6 +3,7 @@ import { Vec2 } from './Vec2'
 
 const PING_SOUND_FILE = "./assets/sunovia-sonar-ping.mp3"
 
+// Used to play a "ping" sound spacially from anywhere on the scene
 export class AudioSource {
   private listener = new THREE.AudioListener()
   private origin = new THREE.Object3D()

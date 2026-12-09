@@ -8,7 +8,7 @@ export type HandRecord = { leftHand: boolean, thumbExtended: boolean; indexRad: 
 
 export class PlayerHand {
   private landmarker: HandLandmarker | undefined
-  private video = document.createElement('video')
+  private video = document.createElement('video') // create here so it doesn't show up on the screen
   private ctx: CanvasRenderingContext2D
 
   constructor(canvas: HTMLCanvasElement) {
@@ -33,6 +33,7 @@ export class PlayerHand {
     })
   }
 
+  // Draw the hand on top of the camera capture
   #draw(ctx: CanvasRenderingContext2D, lm: Landmark[]) {
     const w = ctx.canvas.width, h = ctx.canvas.height
     ctx.save()
@@ -57,6 +58,7 @@ export class PlayerHand {
     ctx.stroke()
   }
 
+  // Only the index angle is used due to time constraints
   #describe(lm: Landmark[], handedness: string): HandRecord {
     const leftHand = handedness === 'Left'
     const thumbExtended = leftHand ? lm[4].x < lm[3].x : lm[4].x > lm[3].x
@@ -68,6 +70,7 @@ export class PlayerHand {
     return { leftHand, thumbExtended, indexRad }
   }
 
+  // Used to update the scene's `lastHandRecord` field, which is used by the frontend to indicate if the hand is detected
   tick(): HandRecord | null | undefined {
     if (!this.landmarker || this.video.readyState < 2) return undefined
 

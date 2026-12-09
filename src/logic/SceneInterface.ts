@@ -2,6 +2,7 @@ import { Cell } from "./cells";
 import { HandRecord } from "./PlayerHand";
 import { Vec2 } from "./Vec2";
 
+// Interface used so other elements can interact with the scene through their `update` method with limited access
 export interface SceneInterface {
   getCells: () => Cell[]
   getWorldDims: () => Vec2

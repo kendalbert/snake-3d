@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { FontLoader, type Font } from 'three/addons/loaders/FontLoader.js'
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'
 import { Vec2 } from './Vec2'
-import { SceneInterface } from './SceneInterface'
 
 const FONT_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r186/examples/fonts/droid/droid_sans_mono_regular.typeface.json'
 
@@ -36,6 +35,7 @@ export class ScoreText {
     return new FontLoader().loadAsync(FONT_URL)
   }
 
+  // Every time the score changes, rebuild the glyphs (one per digit)
   #rebuildGlyphs() {
     if (this.score === this._previous_score && this.chars.length) {
       this._previous_score = this.score

@@ -16,7 +16,7 @@ export class Snake {
 	private speed: number = 7.0
   private dirSpeed: number = 2.5
 	
-	private posSnapshots: Vec2[] = new Array()
+	private posSnapshots: Vec2[] = new Array() // previous positions of the head, which form the tail
   private elapsedTime = 0.0
 
   #updateSnapshots() {
@@ -26,6 +26,7 @@ export class Snake {
       last = this.pos
     }
 
+    // Add snapshot(s) if head is too far from the last one
 		let diff = this.pos.minus(last)
 		let diffLen = diff.length()
 		while (diffLen > this.density) {
@@ -37,6 +38,7 @@ export class Snake {
 			diff = this.pos.minus(last)
 			diffLen = diff.length()
 		}
+    // Remove snapshots until the snake has length equal to `this.length`
     while (this.posSnapshots.length > this.length) this.posSnapshots.shift()
   }
 
@@ -44,7 +46,7 @@ export class Snake {
     let color = new THREE.Color(0x00ff00)
     for (const snap of this.posSnapshots.concat([this.pos]).reverse()) {
       const pulser = new CellPulser(color.clone(), snap, this.radius)
-      color.offsetHSL(0.005 * this.density, 0, 0)
+      color.offsetHSL(0.005 * this.density, 0, 0) // rainbow gradient
       pulser.emit(cells)
     }
   }

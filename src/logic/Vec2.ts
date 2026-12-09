@@ -1,3 +1,4 @@
+// Simple util class that's simpler and more specialized than THREE.Vector2 where needed
 export class Vec2 {
 	readonly x: number
 	readonly z: number

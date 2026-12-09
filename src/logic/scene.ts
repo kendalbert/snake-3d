@@ -98,16 +98,16 @@ export class Scene {
       }
     }
 
-    this.toUpdate.add((delta, int) => this.snake.update(delta, int))
-
-    this.coin = new Coin(new Vec2(this.height, this.width))
-    this.toUpdate.add((_delta, int) => this.coin.update(int))
-
     this.hand = new PlayerHand(handCanvas)
     this.toUpdate.add(() => {
         const r = this.hand.tick();
         if (r !== this.lastHandRecord.value) this.lastHandRecord.value = r
     })
+
+    this.toUpdate.add((delta, int) => this.snake.update(delta, int))
+
+    this.coin = new Coin(new Vec2(this.height, this.width))
+    this.toUpdate.add((_delta, int) => this.coin.update(int))
   }
 
   async init() {
@@ -124,7 +124,7 @@ export class Scene {
     this.coin.reset()
     this.timer.reset()
 
-    // Set main loop
+    // Set update interface
     const int: SceneInterface = {
       getCells: () => this.cells,
       getWorldDims: () => new Vec2(this.height, this.width),
@@ -134,6 +134,7 @@ export class Scene {
       playPingAt: (pos) => this.coinAudio.playPingAt(pos)
     }
 
+    // Set main loop
     this.renderer.setAnimationLoop((time) => {
       this.timer.update(time)
       const delta = this.timer.getDelta()
@@ -156,7 +157,6 @@ export class Scene {
 
       this.camera.lookAt(this.snake.pos.x, 1.5, this.snake.pos.z)
       this.composer.render()
-      // this.renderer.render(scene, camera)
     })
   }
 
