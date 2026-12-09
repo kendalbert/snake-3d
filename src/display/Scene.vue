@@ -10,8 +10,8 @@ const handError = ref("")
 const handLog = computed(() => {
   const h = controller.value?.lastHandRecord?.value
   if (h === undefined) return "Loading..."
-  else if (h === null) return ""
-  else return `Thumb ${h.thumbExtended}\nIndex ${h.indexRad?.toPrecision(4)}`
+  else if (h === null) return "No hand detected."
+  else return "" // `Thumb ${h.thumbExtended}\nIndex ${h.indexRad?.toPrecision(4)}`
 })
 
 onMounted(async () => {
@@ -25,6 +25,7 @@ onBeforeUnmount(() => controller.value?.dispose())
 
 <template>
   <div id="scene">
+    <h1>SNAKE 3D</h1>
     <div id="scores">Last score: {{ controller?.lastScore }} | Best score: {{ controller?.bestScore }}</div>
     <canvas ref="canvas" />
   </div>
@@ -55,7 +56,6 @@ onBeforeUnmount(() => controller.value?.dispose())
 }
 
 #scores {
-  font-family: monospace;
   font-weight: bold;
 }
 
@@ -75,7 +75,6 @@ onBeforeUnmount(() => controller.value?.dispose())
 }
 #hand-log {
   color: #0a0;
-  font-family: monospace;
   white-space: pre-wrap;
 }
 </style>

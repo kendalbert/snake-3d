@@ -7,4 +7,6 @@ export interface SceneInterface {
   getWorldDims: () => Vec2
   getHandRecord: () => HandRecord | null | undefined
   addScore: (score: number) => void
+  tryGrabCoin: (pos: Vec2, radius: number) => boolean
+  playPingAt: (pos: Vec2) => void
 }

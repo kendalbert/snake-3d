@@ -27,9 +27,13 @@ export class Vec2 {
 		return Math.hypot(this.x, this.z)
 	}
 
-    normal(): Vec2 {
-        return this.dividedBy(this.length())
-    }
+  distance(other: Vec2): number {
+    return this.minus(other).length()
+  }
+
+  normal(): Vec2 {
+      return this.dividedBy(this.length())
+  }
 	
 	static atAngle(theta: number): Vec2 {
 		return new Vec2(Math.cos(theta), Math.sin(theta))

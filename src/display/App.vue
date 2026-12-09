@@ -10,5 +10,6 @@ import Scene from './Scene.vue'
 * {
   margin: 0;
   padding: 0;
+  font-family: monospace;
 }
 </style>

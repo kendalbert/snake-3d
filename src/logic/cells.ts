@@ -3,7 +3,7 @@ import { Vec2 } from './Vec2.js'
 
 type PulserEmit = {pulser: CellPulser, intensity: number}
 const DEFAULT_COLOR = new THREE.Color(0x000000)
-const WALL_COLOR = new THREE.Color(0xbb0000)
+const WALL_COLOR = new THREE.Color(0x990000)
 const EMISSIVE_GAIN = 2
 
 export class Cell {

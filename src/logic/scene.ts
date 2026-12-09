@@ -11,6 +11,8 @@ import { Snake } from './Snake.js'
 import { SceneInterface } from './SceneInterface.js'
 import { ScoreText } from './ScoreText.js'
 import { Vec2 } from './Vec2.js'
+import { Coin } from './Coin.js'
+import { AudioSource } from './AudioSource.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
@@ -21,21 +23,23 @@ export class Scene {
   readonly lastScore: Ref<number> = ref(0)
   readonly bestScore: Ref<number> = ref(0)
 
-  private scene: THREE.Scene
-  private camera: THREE.PerspectiveCamera
+  private scene = new THREE.Scene()
+  private camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
   private renderer: THREE.WebGLRenderer
   private composer: EffectComposer
 
   private canvas: HTMLCanvasElement
   private resizeObserver: ResizeObserver
-  private timer: THREE.Timer
+  private timer = new THREE.Timer()
+  private coinAudio: AudioSource
 
-  private toUpdate: Set<Update>
-  private snake: Snake
-  private cells: Cell[]
-  private hand: PlayerHand
-  private pivot: THREE.Object3D
+  private toUpdate = new Set<Update>()
+  private cells: Cell[] = new Array()
+  private snake = new Snake()
+  private pivot = new THREE.Object3D()
   private scoreText?: ScoreText
+  private coin: Coin
+  private hand: PlayerHand
 
   #resize() {
     const width = this.canvas.clientWidth
@@ -54,60 +58,50 @@ export class Scene {
 
   constructor(canvas: HTMLCanvasElement, handCanvas: HTMLCanvasElement, width: number, height: number) {
     // Scene, camera, renderer, composer
-    const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x000000)
-    // scene.add(new THREE.AmbientLight(0xffffff, 0.3))
+    this.scene.background = new THREE.Color(0x000000)
 
-    const pivot = new THREE.Object3D()
-    scene.add(pivot)
-
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
-    camera.position.set(0, 15, -20)
-    pivot.add(camera)
+    this.scene.add(this.pivot)
+    this.camera.position.set(0, 15, -20)
+    this.pivot.add(this.camera)
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 
     const composer = new EffectComposer(renderer)
-    composer.addPass(new RenderPass(scene, camera))
+    composer.addPass(new RenderPass(this.scene, this.camera))
     const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.05, 0.05, 0.5)
     composer.addPass(bloom)
     composer.addPass(new OutputPass())
 
     this.canvas = canvas
-    this.camera = camera
     this.renderer = renderer
     this.composer = composer
 
-    // Rest
+    // Other utils
     this.#resize()
     const resizeObserver = new ResizeObserver(() => this.#resize())
     resizeObserver.observe(canvas)
 
-    const timer = new THREE.Timer()
-    timer.connect(document)
+    this.timer.connect(document)
 
-    const toUpdate = new Set<Update>()
+    this.coinAudio = new AudioSource(this.scene, this.pivot)
 
-    const cells: Cell[] = []
+    this.resizeObserver = resizeObserver
+    this.width = width
+    this.height = height
+
+    // World objects
     for (let x = 0; x < height; x++) {
       for (let z = 0; z < width; z++) {
-        const cell = new Cell(scene, x, z)
-        cells[x * width + z] = cell
+        const cell = new Cell(this.scene, x, z)
+        this.cells[x * width + z] = cell
       }
     }
 
-    this.scene = scene
-    this.resizeObserver = resizeObserver
-    this.timer = timer
-    this.width = width
-    this.height = height
-    this.toUpdate = toUpdate
-    this.cells = cells
-    this.pivot = pivot
-
-    this.snake = new Snake()
     this.toUpdate.add((delta, int) => this.snake.update(delta, int))
+
+    this.coin = new Coin(new Vec2(this.height, this.width))
+    this.toUpdate.add((_delta, int) => this.coin.update(int))
 
     this.hand = new PlayerHand(handCanvas)
     this.toUpdate.add(() => {
@@ -125,8 +119,9 @@ export class Scene {
 
   start() {
     // Reset objects
-    this.snake.reset(this.height/4, this.width/2)
+    this.snake.reset(new Vec2(this.height/4, this.width/2))
     this.scoreText?.reset()
+    this.coin.reset()
     this.timer.reset()
 
     // Set main loop
@@ -134,7 +129,9 @@ export class Scene {
       getCells: () => this.cells,
       getWorldDims: () => new Vec2(this.height, this.width),
       getHandRecord: () => this.lastHandRecord.value,
-      addScore: (score) => (this.scoreText) ? this.scoreText.score += score : undefined
+      addScore: (score) => (this.scoreText) ? this.scoreText.score += score : undefined,
+      tryGrabCoin: (pos, radius) => this.coin.tryGetGrabbed(this.coinAudio, pos, radius),
+      playPingAt: (pos) => this.coinAudio.playPingAt(pos)
     }
 
     this.renderer.setAnimationLoop((time) => {

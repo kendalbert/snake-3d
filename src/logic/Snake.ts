@@ -3,7 +3,7 @@ import { Vec2 } from './Vec2.js'
 import { Cell, CellPulser } from './cells.js'
 import { SceneInterface } from './SceneInterface.js'
 
-const INITIAL_LENGTH = 50
+const INITIAL_LENGTH = 10
 
 export class Snake {
 	pos: Vec2 = new Vec2(0, 0)
@@ -41,10 +41,10 @@ export class Snake {
   }
 
   #display(cells: Cell[]) {
-    const pulser = new CellPulser(new THREE.Color(0x00ff00), this.pos, this.radius)
-    pulser.emit(cells)
-    for (const snap of this.posSnapshots) {
-      const pulser = new CellPulser(new THREE.Color(0x00aa00), snap, this.radius)
+    let color = new THREE.Color(0x00ff00)
+    for (const snap of this.posSnapshots.concat([this.pos]).reverse()) {
+      const pulser = new CellPulser(color.clone(), snap, this.radius)
+      color.offsetHSL(0.005 * this.density, 0, 0)
       pulser.emit(cells)
     }
   }
@@ -68,17 +68,25 @@ export class Snake {
 
   #addScore(delta: number, scene: SceneInterface) {
     if (this.dead) return
+
+    // Collect coin
+    if (scene.tryGrabCoin(this.pos, this.radius)) {
+      this.length += 10
+      scene.addScore(250)
+    }
     
+    // Gain score over time
     this.elapsedTime += delta
     while (this.elapsedTime > 1.0) {
       this.elapsedTime -= 1.0
-      scene.addScore(20)
+      scene.addScore(10)
     }
   }
 
-  reset(x: number, z: number) {
-    this.pos = new Vec2(x, z)
+  reset(pos: Vec2) {
+    this.pos = pos
     this.length = INITIAL_LENGTH
+    this.theta = 0.0
     this.elapsedTime = 0.0
     this.posSnapshots = new Array()
     this.dead = false
@@ -90,9 +98,10 @@ export class Snake {
 
     // Update angle
     const record = scene.getHandRecord()
-    const indexRad = record ? (record.leftHand ? -1 : 1) * record.indexRad : 0
+    const handednessDir = record ? (record.leftHand ? -1 : 1) : 0
+    const indexRad = record ? handednessDir * record.indexRad : 0
     const steer = record
-      ? Math.min(1.0, Math.max(-1.0, (indexRad / (Math.PI / 8) + 1.0)))
+      ? handednessDir * Math.min(1.0, Math.max(-1.0, (indexRad / (Math.PI / 8) + 1.0)))
       : 0.0
 
     if (!this.dead) this.theta += steer * this.dirSpeed * delta
