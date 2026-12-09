@@ -7,10 +7,10 @@ export class Snake {
 	pos: Vec2
 	
 	length: number = 5
-  width: number = 1.0
-	density: number = 0.5
-	speed: number = 3.0
-  dirSpeed: number = 1.5
+  width: number = 1.7
+	density: number = 0.8
+	speed: number = 10.0
+  dirSpeed: number = 2.0
 	theta: number = 0.0
 	
 	posSnapshots: Vec2[] = new Array()
@@ -20,14 +20,22 @@ export class Snake {
   }
 	
 	update(delta: number, scene: SceneInterface) {
+    // Update angle
     const record = scene.getHandRecord()
-    const tauFrac = record ? Math.min(1.0, Math.max(-1.0, record.indexRad*4.0/Math.PI + 1.0)) : 0.0
+    const indexRad = record ? (record.leftHand ? -1 : 1) * record.indexRad : 0
+    const steer = record
+      ? Math.min(1.0, Math.max(-1.0, (indexRad / (Math.PI / 8) + 1.0)))
+      : 0.0
 
-    this.theta = tauFrac * 2.0*Math.PI * this.dirSpeed
+    this.theta += steer * this.dirSpeed * delta
+    // if (record && record.thumbExtended) this.theta = 0.0
+
+    // Update position
 		this.pos = this.pos.plus(
       Vec2.atAngle(this.theta).times(this.speed * delta)
     )
 		
+    // Update tail
 		let last = this.posSnapshots.at(-1)
     if (!last) {
       this.posSnapshots.push(this.pos)
@@ -47,11 +55,12 @@ export class Snake {
 		}
     while (this.posSnapshots.length > this.length) this.posSnapshots.shift()
 
+    // Display head + tail
     const cells = scene.getCells()
-    const pulser = new CellPulser(new THREE.Color(0x006600), this.pos, this.width)
+    const pulser = new CellPulser(new THREE.Color(0x00ff00), this.pos, this.width)
     pulser.emit(cells)
     for (const snap of this.posSnapshots) {
-      const pulser = new CellPulser(new THREE.Color(0x00ff00), snap, this.width)
+      const pulser = new CellPulser(new THREE.Color(0x00aa00), snap, this.width)
       pulser.emit(cells)
     }
 	}

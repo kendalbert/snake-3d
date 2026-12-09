@@ -4,6 +4,7 @@ import { PlayerHand, type HandRecord } from './PlayerHand.js'
 import { Cell } from './cells.js'
 import { Snake } from './Snake.js'
 import { SceneInterface } from './SceneInterface.js'
+import { Vec2 } from './Vec2.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
@@ -63,10 +64,13 @@ export class Scene {
       const delta = timer.getDelta()
 
       for (const cell of this.cells) cell.reset()
-      camera.lookAt(this.snake.pos.x, 0.0, this.snake.pos.z)
-      // camera.rotateOnAxis(new THREE.Vector3(0, 1, 0), delta * Math.PI / 20)
       for (const update of toUpdate) update(delta, int)
       for (const cell of this.cells) cell.applyEmits()
+
+      const behind = Vec2.atAngle(this.snake.theta).times(-20)
+      const front = Vec2.atAngle(this.snake.theta).times(5)
+      camera.position.set(this.snake.pos.x + behind.x, 15, this.snake.pos.z + behind.z)
+      camera.lookAt(this.snake.pos.x + front.x, 3, this.snake.pos.z + front.z)
       renderer.render(scene, camera)
     })
 
@@ -89,7 +93,7 @@ export class Scene {
     this.toUpdate = toUpdate
     this.cells = cells
 
-    this.snake = new Snake(2, 2) //this.height/2, this.width/2)
+    this.snake = new Snake(this.height/4, this.width/2)
     this.toUpdate.add((delta, int) => this.snake.update(delta, int))
 
     this.hand = new PlayerHand(handCanvas)

@@ -9,13 +9,13 @@ const controller = shallowRef<Scene>()
 const handError = ref("")
 const handLog = computed(() => {
   const h = controller.value?.lastHandRecord?.value
-  if (h === undefined) return "Loading model..."
+  if (h === undefined) return "Loading..."
   else if (h === null) return ""
   else return `Thumb ${h.thumbExtended}\nIndex ${h.indexRad?.toPrecision(4)}`
 })
 
 onMounted(async () => {
-  controller.value = new Scene(canvas.value!, handCanvas.value!, 20, 20)
+  controller.value = new Scene(canvas.value!, handCanvas.value!, 100, 100)
   try { await controller.value.start() } catch (e) { handError.value = (e as Error).message }
 })
 
@@ -47,8 +47,8 @@ onBeforeUnmount(() => controller.value?.dispose())
 }
 #scene canvas {
   position: relative;
-  width: min(80%, 960px);
-  height: min(80%, 540px);
+  width: max(90%, 960px);
+  height: max(90%, 540px);
   background: #202020;
   border-radius: 16px;
 }

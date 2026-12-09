@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { Vec2 } from './Vec2.js'
 
 type PulserEmit = {pulser: CellPulser, intensity: number}
-const WHITE = new THREE.Color(0xffffff)
+const DEFAULT_COLOR = new THREE.Color(0xffffaa)
 
 export class Cell {
   readonly pos: Vec2
@@ -14,7 +14,7 @@ export class Cell {
 
     const geometry = new THREE.BoxGeometry(1, 1, 1)
     const material = new THREE.MeshStandardMaterial({
-      color: WHITE,
+      color: DEFAULT_COLOR,
       roughness: 0.35,
       metalness: 0.15,
     })
@@ -34,23 +34,23 @@ export class Cell {
   }
 
   applyEmits() {
-    let colorSum = 0.0
+    let color = new THREE.Color(0, 0, 0)
     let intensitySum = 0.0
-    let maxRadius = 0.0
+    let height = 0.0
 
     for (const emit of this.emits) {
-      colorSum += emit.pulser.color.getHex() * emit.intensity
+      color.r += emit.pulser.color.r * emit.intensity
+      color.g += emit.pulser.color.g * emit.intensity
+      color.b += emit.pulser.color.b * emit.intensity
       intensitySum += emit.intensity
-      maxRadius = Math.max(maxRadius, emit.pulser.radius * emit.intensity)
+      height = Math.max(height, emit.pulser.radius * emit.intensity)
     }
 
-    const colorHex = intensitySum ? colorSum / intensitySum : 0.0
-    const whiteHex = WHITE.getHex()
-    const cellColor = new THREE.Color(
-      (intensitySum < 1.0) ? (whiteHex + (colorHex - whiteHex) * intensitySum) : colorHex
-    );
+    if (intensitySum > 0) color.multiplyScalar(1 / intensitySum)
+    const t = Math.min(1, intensitySum)
+    const cellColor = DEFAULT_COLOR.clone().lerp(color, t);
     (this.mesh.material as THREE.MeshStandardMaterial).color = cellColor
-    this.mesh.position.y = maxRadius
+    this.mesh.position.y = 0.5 + height
   }
 
   dispose() {
@@ -72,13 +72,14 @@ export class CellPulser {
 
   emit(cells: Cell[]) {
     for (const cell of cells) {
-      const center = cell.pos.plus(new Vec2(0.5, 0.5))
-      const d = center.minus(this.pos).length()
-      if (d >= this.radius + Math.SQRT1_2) continue
-      const intensity = d >= this.radius - Math.SQRT1_2
-        ? 1
-        : Math.min(1, (this.radius - d) / (2 * Math.SQRT1_2))
-      if (intensity > 0) cell.receive({ pulser: this, intensity })
+      // Compute intensity
+      const dx = Math.max(Math.abs(cell.pos.x + 0.5 - this.pos.x) - 0.5, 0)
+      const dz = Math.max(Math.abs(cell.pos.z + 0.5 - this.pos.z) - 0.5, 0)
+      const d = Math.hypot(dx, dz)
+      if (d >= this.radius) continue // or intensity at 0
+      const intensity = 1 - d / this.radius
+
+      cell.receive({ pulser: this, intensity })
     }
   }
 }

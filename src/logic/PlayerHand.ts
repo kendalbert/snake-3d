@@ -59,8 +59,8 @@ export class PlayerHand {
     const leftHand = handedness === 'Left'
     const thumbExtended = leftHand ? lm[4].x < lm[3].x : lm[4].x > lm[3].x
 
-    const dx = lm[5].x - lm[8].x
-    const dy = lm[5].y - lm[8].y
+    const dx = lm[6].x - lm[8].x
+    const dy = lm[6].y - lm[8].y
     const indexRad = Math.atan2(dx, dy)
 
     return { leftHand, thumbExtended, indexRad }
