@@ -3,6 +3,7 @@ import { Vec2 } from './Vec2.js'
 
 type PulserEmit = {pulser: CellPulser, intensity: number}
 const DEFAULT_COLOR = new THREE.Color(0xffffaa)
+const EMISSIVE_GAIN = 2
 
 export class Cell {
   readonly pos: Vec2
@@ -16,6 +17,7 @@ export class Cell {
     const geometry = new THREE.BoxGeometry(1, 1, 1)
     const material = new THREE.MeshStandardMaterial({
       color: DEFAULT_COLOR,
+      emissive: 0x000000,
       roughness: 0.35,
       metalness: 0.15,
     })
@@ -35,22 +37,26 @@ export class Cell {
   }
 
   applyEmits() {
-    let color = new THREE.Color(0, 0, 0)
+    const emissionColor = new THREE.Color(0x000000)
     let intensitySum = 0.0
     let height = 0.0
 
     for (const emit of this.emits) {
-      color.r += emit.pulser.color.r * emit.intensity
-      color.g += emit.pulser.color.g * emit.intensity
-      color.b += emit.pulser.color.b * emit.intensity
+      emissionColor.r += emit.pulser.color.r * emit.intensity
+      emissionColor.g += emit.pulser.color.g * emit.intensity
+      emissionColor.b += emit.pulser.color.b * emit.intensity
       intensitySum += emit.intensity
       height = Math.max(height, emit.pulser.radius * emit.intensity)
     }
 
-    if (intensitySum > 0) color.multiplyScalar(1 / intensitySum)
+    if (intensitySum > 0) emissionColor.multiplyScalar(1 / intensitySum)
     const t = Math.min(1, intensitySum)
-    const cellColor = DEFAULT_COLOR.clone().lerp(color, t);
-    (this.mesh.material as THREE.MeshStandardMaterial).color = cellColor
+
+    const material = this.mesh.material as THREE.MeshStandardMaterial
+    material.color = DEFAULT_COLOR.clone().lerp(emissionColor, t)
+    material.emissive.copy(emissionColor)
+    material.emissiveIntensity = t * EMISSIVE_GAIN
+
     this.mesh.position.y = 0.5 + height
     this.top = this.mesh.position.y + 0.5
   }

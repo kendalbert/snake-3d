@@ -8,10 +8,10 @@ export class Snake {
   theta: number = 0.0
   dead: boolean = false
 	
-  readonly width: number = 1
+  readonly radius: number = 0.6
 	private length: number = 50
 	private density: number = 0.5
-	private speed: number = 6.0
+	private speed: number = 7.0
   private dirSpeed: number = 2.5
 	
 	private posSnapshots: Vec2[] = new Array()
@@ -43,10 +43,10 @@ export class Snake {
   }
 
   #display(cells: Cell[]) {
-    const pulser = new CellPulser(new THREE.Color(0x00ff00), this.pos, this.width)
+    const pulser = new CellPulser(new THREE.Color(0x00ff00), this.pos, this.radius)
     pulser.emit(cells)
     for (const snap of this.posSnapshots) {
-      const pulser = new CellPulser(new THREE.Color(0x00aa00), snap, this.width)
+      const pulser = new CellPulser(new THREE.Color(0x00aa00), snap, this.radius)
       pulser.emit(cells)
     }
   }

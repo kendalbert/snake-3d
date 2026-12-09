@@ -1,5 +1,10 @@
 import { shallowRef, ref, type Ref } from 'vue'
 import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
 import { PlayerHand, type HandRecord } from './PlayerHand.js'
 import { Cell } from './cells.js'
 import { Snake } from './Snake.js'
@@ -18,6 +23,7 @@ export class Scene {
   private scene: THREE.Scene
   private camera: THREE.PerspectiveCamera
   private renderer: THREE.WebGLRenderer
+  private composer: EffectComposer
 
   private canvas: HTMLCanvasElement
   private resizeObserver: ResizeObserver
@@ -34,6 +40,7 @@ export class Scene {
     const width = this.canvas.clientWidth
     const height = this.canvas.clientHeight
     this.renderer.setSize(width, height, false)
+    this.composer.setSize(width, height)
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
   }
@@ -45,13 +52,10 @@ export class Scene {
   }
 
   constructor(canvas: HTMLCanvasElement, handCanvas: HTMLCanvasElement, width: number, height: number) {
-    // Scene, camera, renderer
+    // Scene, camera, renderer, composer
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0x202020)
-    scene.add(new THREE.AmbientLight(0xffffff, 1))
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.2)
-    keyLight.position.set(10, 20, 10)
-    scene.add(keyLight)
+    // scene.add(new THREE.AmbientLight(0xffffff, 0.3))
 
     const pivot = new THREE.Object3D()
     scene.add(pivot)
@@ -63,10 +67,18 @@ export class Scene {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 
-    // Rest
+    const composer = new EffectComposer(renderer)
+    composer.addPass(new RenderPass(scene, camera))
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.05, 0.05, 0.5)
+    composer.addPass(bloom)
+    composer.addPass(new OutputPass())
+
     this.canvas = canvas
     this.camera = camera
     this.renderer = renderer
+    this.composer = composer
+
+    // Rest
     this.#resize()
     const resizeObserver = new ResizeObserver(() => this.#resize())
     resizeObserver.observe(canvas)
@@ -98,11 +110,12 @@ export class Scene {
       this.pivot.position.set(this.snake.pos.x, 0, this.snake.pos.z)
       this.pivot.rotation.y = Math.PI / 2 - this.snake.theta
 
-      const start = this.snake.width + 2.0
+      const start = this.snake.radius + 2.0
       this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
 
       camera.lookAt(this.snake.pos.x, 1.5, this.snake.pos.z)
-      renderer.render(scene, camera)
+      composer.render()
+      // renderer.render(scene, camera)
     })
 
     const cells: Cell[] = []
@@ -142,6 +155,7 @@ export class Scene {
   dispose() {
     this.resizeObserver.disconnect()
     this.renderer.setAnimationLoop(null)
+    this.composer.dispose()
     this.renderer.dispose()
 
     this.timer.disconnect()

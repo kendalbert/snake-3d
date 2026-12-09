@@ -10,6 +10,8 @@ export class ScoreText {
   score = 0
   private material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.6,
     roughness: 0.3,
     metalness: 0.3,
   })
