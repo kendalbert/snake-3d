@@ -24,6 +24,7 @@ onBeforeUnmount(() => controller.value?.dispose())
 
 <template>
   <div id="scene">
+    <div id="scores">Last score: {{ controller?.lastScore }} | Best score: {{ controller?.bestScore }}</div>
     <canvas ref="canvas" />
   </div>
 
@@ -32,13 +33,12 @@ onBeforeUnmount(() => controller.value?.dispose())
     <div id="hand-log">{{ handLog }}</div>
     <div v-if="handError" id="hand-log">{{ handError }}</div>
   </div>
-
-  <video id="cam" autoplay playsinline muted></video>
 </template>
 
 <style>
 #scene {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
 
@@ -51,6 +51,11 @@ onBeforeUnmount(() => controller.value?.dispose())
   height: max(90%, 540px);
   background: #202020;
   border-radius: 16px;
+}
+
+#scores {
+  font-family: monospace;
+  font-weight: bold;
 }
 
 #cam-corner {

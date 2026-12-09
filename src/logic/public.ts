@@ -1,1 +1,1 @@
-export { Scene } from './scene.js'
+export { Scene } from './Scene.js'

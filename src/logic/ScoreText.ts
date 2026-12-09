@@ -2,11 +2,12 @@ import * as THREE from 'three'
 import { FontLoader, type Font } from 'three/addons/loaders/FontLoader.js'
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'
 import { Vec2 } from './Vec2'
+import { SceneInterface } from './SceneInterface'
 
 const FONT_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r186/examples/fonts/droid/droid_sans_mono_regular.typeface.json'
 
 export class ScoreText {
-  private score = 0
+  score = 0
   private material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.3,
@@ -17,7 +18,6 @@ export class ScoreText {
   private group = new THREE.Group()
   private chars: THREE.Mesh[] = []
   private font: Font
-  private elapsedTime = 0.0
   private _previous_score = 0
 
   constructor(parent: THREE.Object3D, font: Font) {
@@ -27,14 +27,6 @@ export class ScoreText {
 
   static async loadFont(): Promise<Font> {
     return new FontLoader().loadAsync(FONT_URL)
-  }
-
-  update(delta: number) {
-    this.elapsedTime += delta
-    while (this.elapsedTime > 1.0) {
-      this.elapsedTime -= 1.0
-      this.score += 20
-    }
   }
 
   rebuildGlyphs() {

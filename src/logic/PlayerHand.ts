@@ -8,11 +8,13 @@ export type HandRecord = { leftHand: boolean, thumbExtended: boolean; indexRad: 
 
 export class PlayerHand {
   private landmarker: HandLandmarker | undefined
-  private video = document.getElementById('cam') as HTMLVideoElement
+  private video = document.createElement('video')
   private ctx: CanvasRenderingContext2D
 
   constructor(canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!
+    this.video.muted = true
+    this.video.playsInline = true
   }
 
   async start() {
@@ -82,6 +84,7 @@ export class PlayerHand {
   dispose() {
     const stream = this.video.srcObject as MediaStream | null
     stream?.getTracks().forEach(t => t.stop())
+    this.video.pause()
     this.video.srcObject = null
   }
 }

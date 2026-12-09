@@ -1,15 +1,20 @@
-import { shallowRef, type Ref } from 'vue'
+import { shallowRef, ref, type Ref } from 'vue'
 import * as THREE from 'three'
 import { PlayerHand, type HandRecord } from './PlayerHand.js'
 import { Cell } from './cells.js'
 import { Snake } from './Snake.js'
 import { SceneInterface } from './SceneInterface.js'
-import { Vec2 } from './Vec2.js'
 import { ScoreText } from './ScoreText.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
 export class Scene {
+  readonly width: number
+  readonly height: number
+  readonly lastHandRecord: Ref<HandRecord | null | undefined> = shallowRef(undefined) // for logs
+  readonly lastScore: Ref<number> = ref(0)
+  readonly bestScore: Ref<number> = ref(0)
+
   private scene: THREE.Scene
   private camera: THREE.PerspectiveCamera
   private renderer: THREE.WebGLRenderer
@@ -18,15 +23,12 @@ export class Scene {
   private resizeObserver: ResizeObserver
   private timer: THREE.Timer
 
-  readonly width: number
-  readonly height: number
   private toUpdate: Set<Update>
   private snake: Snake
   private cells: Cell[]
   private hand: PlayerHand
   private pivot: THREE.Object3D
   private scoreText?: ScoreText
-  readonly lastHandRecord: Ref<HandRecord | null | undefined> = shallowRef(undefined) // for logs
 
   #resize() {
     const width = this.canvas.clientWidth
@@ -76,11 +78,18 @@ export class Scene {
 
     const int: SceneInterface = {
       getCells: () => this.cells,
-      getHandRecord: () => this.lastHandRecord.value
+      getHandRecord: () => this.lastHandRecord.value,
+      addScore: (score) => (this.scoreText) ? this.scoreText.score += score : undefined
     }
     renderer.setAnimationLoop((time) => {
       timer.update(time)
       const delta = timer.getDelta()
+
+      if (this.snake.dead) {
+        if (this.scoreText) this.lastScore.value = this.scoreText.score
+        this.bestScore.value = Math.max(this.bestScore.value, this.lastScore.value)
+        return
+      }
 
       for (const cell of this.cells) cell.reset()
       for (const update of toUpdate) update(delta, int)
@@ -92,7 +101,6 @@ export class Scene {
       const start = this.snake.width + 2.0
       this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
 
-      // this.pivot.updateMatrixWorld(true)
       camera.lookAt(this.snake.pos.x, 1.5, this.snake.pos.z)
       renderer.render(scene, camera)
     })
@@ -127,7 +135,6 @@ export class Scene {
   async start() {
     const font = await ScoreText.loadFont()
     this.scoreText = new ScoreText(this.scene, font)
-    this.toUpdate.add(delta => this.scoreText?.update(delta))
     await this.hand.start()
     this.lastHandRecord.value = null
   }
