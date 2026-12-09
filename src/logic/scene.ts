@@ -5,6 +5,7 @@ import { Cell } from './cells.js'
 import { Snake } from './Snake.js'
 import { SceneInterface } from './SceneInterface.js'
 import { Vec2 } from './Vec2.js'
+import { ScoreText } from './ScoreText.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
@@ -23,6 +24,8 @@ export class Scene {
   private snake: Snake
   private cells: Cell[]
   private hand: PlayerHand
+  private pivot: THREE.Object3D
+  private scoreText?: ScoreText
   readonly lastHandRecord: Ref<HandRecord | null | undefined> = shallowRef(undefined) // for logs
 
   #resize() {
@@ -33,20 +36,36 @@ export class Scene {
     this.camera.updateProjectionMatrix()
   }
 
+  #cellTopAt(x: number, z: number) {
+    const cellX = Math.min(this.height - 1, Math.max(0, Math.round(x)))
+    const cellZ = Math.min(this.width - 1, Math.max(0, Math.round(z)))
+    return this.cells[cellX * this.width + cellZ]?.top ?? 0.5
+  }
+
   constructor(canvas: HTMLCanvasElement, handCanvas: HTMLCanvasElement, width: number, height: number) {
     // Scene, camera, renderer
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0x202020)
     scene.add(new THREE.AmbientLight(0xffffff, 1))
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.2)
+    keyLight.position.set(10, 20, 10)
+    scene.add(keyLight)
+
+    const pivot = new THREE.Object3D()
+    scene.add(pivot)
 
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
-    camera.position.set(10, 2, 10)
-    camera.lookAt(0, 0, 0)
+    camera.position.set(0, 15, -20)
+    pivot.add(camera)
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 
     // Rest
+    this.canvas = canvas
+    this.camera = camera
+    this.renderer = renderer
+    this.#resize()
     const resizeObserver = new ResizeObserver(() => this.#resize())
     resizeObserver.observe(canvas)
 
@@ -67,10 +86,14 @@ export class Scene {
       for (const update of toUpdate) update(delta, int)
       for (const cell of this.cells) cell.applyEmits()
 
-      const behind = Vec2.atAngle(this.snake.theta).times(-20)
-      const front = Vec2.atAngle(this.snake.theta).times(5)
-      camera.position.set(this.snake.pos.x + behind.x, 15, this.snake.pos.z + behind.z)
-      camera.lookAt(this.snake.pos.x + front.x, 3, this.snake.pos.z + front.z)
+      this.pivot.position.set(this.snake.pos.x, 0, this.snake.pos.z)
+      this.pivot.rotation.y = Math.PI / 2 - this.snake.theta
+
+      const start = this.snake.width + 2.0
+      this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
+
+      // this.pivot.updateMatrixWorld(true)
+      camera.lookAt(this.snake.pos.x, 1.5, this.snake.pos.z)
       renderer.render(scene, camera)
     })
 
@@ -83,15 +106,13 @@ export class Scene {
     }
 
     this.scene = scene
-    this.camera = camera
-    this.renderer = renderer
-    this.canvas = canvas
     this.resizeObserver = resizeObserver
     this.timer = timer
     this.width = width
     this.height = height
     this.toUpdate = toUpdate
     this.cells = cells
+    this.pivot = pivot
 
     this.snake = new Snake(this.height/4, this.width/2)
     this.toUpdate.add((delta, int) => this.snake.update(delta, int))
@@ -104,6 +125,9 @@ export class Scene {
   }
 
   async start() {
+    const font = await ScoreText.loadFont()
+    this.scoreText = new ScoreText(this.scene, font)
+    this.toUpdate.add(delta => this.scoreText?.update(delta))
     await this.hand.start()
     this.lastHandRecord.value = null
   }
@@ -118,6 +142,7 @@ export class Scene {
 
     this.toUpdate.clear()
     this.hand.dispose()
+    this.scoreText?.dispose()
     this.scene.clear()
 
     for (const cell of this.cells) {

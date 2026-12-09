@@ -6,6 +6,7 @@ const DEFAULT_COLOR = new THREE.Color(0xffffaa)
 
 export class Cell {
   readonly pos: Vec2
+  top: number = 0.5
   private mesh: THREE.Mesh
   private emits: PulserEmit[] = new Array()
 
@@ -51,6 +52,7 @@ export class Cell {
     const cellColor = DEFAULT_COLOR.clone().lerp(color, t);
     (this.mesh.material as THREE.MeshStandardMaterial).color = cellColor
     this.mesh.position.y = 0.5 + height
+    this.top = this.mesh.position.y + 0.5
   }
 
   dispose() {

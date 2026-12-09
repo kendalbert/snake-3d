@@ -6,11 +6,11 @@ import { SceneInterface } from './SceneInterface.js'
 export class Snake {
 	pos: Vec2
 	
-	length: number = 5
-  width: number = 1.7
-	density: number = 0.8
-	speed: number = 10.0
-  dirSpeed: number = 2.0
+	length: number = 50
+  width: number = 1
+	density: number = 0.5
+	speed: number = 6.0
+  dirSpeed: number = 2.5
 	theta: number = 0.0
 	
 	posSnapshots: Vec2[] = new Array()
