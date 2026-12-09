@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, shallowRef, ref } from 'vue'
-import { SceneClass } from 'public-logic'
+import { Scene } from 'public-logic'
 
 const canvas = ref<HTMLCanvasElement>()
 const handCanvas = ref<HTMLCanvasElement>()
 
-const controller = shallowRef<SceneClass>()
+const controller = shallowRef<Scene>()
 const handError = ref("")
 const handLog = computed(() => {
   const h = controller.value?.lastHandRecord?.value
@@ -15,7 +15,7 @@ const handLog = computed(() => {
 })
 
 onMounted(async () => {
-  controller.value = new SceneClass(canvas.value!, handCanvas.value!, 60, 60)
+  controller.value = new Scene(canvas.value!, handCanvas.value!, 60, 60)
   try { await controller.value.init() } catch (e) { handError.value = (e as Error).message }
   controller.value.start()
 })

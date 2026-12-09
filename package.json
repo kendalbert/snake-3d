@@ -1,7 +1,6 @@
 {
   "scripts": {
-    "build": "tsc -p tsconfig.json --noEmit false --outDir dist --rootDir src --allowJs false",
-    "dev": "npm run build && npx serve ."
+    "dev": "tsc && npx serve ."
   },
   "devDependencies": {
     "@mediapipe/tasks-vision": "^1.0.1",
