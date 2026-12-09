@@ -7,7 +7,7 @@
     "@mediapipe/tasks-vision": "^1.0.1",
     "@types/three": "^0.186.0",
     "three": "^0.186.0",
-    "typescript": "^7",
+    "typescript": "^5",
     "vue": "^3",
     "vue-tsc": "^3.4.0"
   }

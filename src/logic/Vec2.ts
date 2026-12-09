@@ -1,0 +1,41 @@
+export class Vec2 {
+	readonly x: number
+	readonly z: number
+	
+	constructor(x: number, z: number) {
+		this.x = x
+		this.z = z
+	}
+	
+	plus(other: Vec2): Vec2 {
+		return new Vec2(this.x + other.x, this.z + other.z)
+	}
+	
+	minus(other: Vec2): Vec2 {
+		return new Vec2(this.x - other.x, this.z - other.z)
+	}
+	
+	times(factor: number): Vec2 {
+		return new Vec2(this.x * factor, this.z * factor)
+	}
+	
+	dividedBy(factor: number): Vec2 {
+		return this.times(1.0/factor)
+	}
+	
+	length(): number {
+		return Math.sqrt(this.x**2 + this.z**2)
+	}
+
+    normal(): Vec2 {
+        return this.dividedBy(this.length())
+    }
+	
+	static atAngle(theta: number): Vec2 {
+		return new Vec2(Math.cos(theta), Math.sin(theta))
+	}
+	
+	copy(): Vec2 {
+		return new Vec2(this.x, this.z)
+	}
+}

@@ -1,27 +1,11 @@
 import { shallowRef, type Ref } from 'vue'
 import * as THREE from 'three'
 import { PlayerHand, type HandRecord } from './PlayerHand.js'
+import { Cell } from './cells.js'
+import { Snake } from './Snake.js'
+import { SceneInterface } from './SceneInterface.js'
 
-type Animate = (delta: number) => void
-
-class Cell {
-  mesh: THREE.Mesh
-
-  constructor(x: number, z: number) {
-    const r = x/19
-    const g = z/19
-
-    const geometry = new THREE.BoxGeometry(1, 1, 1)
-    const material = new THREE.MeshStandardMaterial({
-      color: (r * 255 << 16) | (g * 255 << 8),
-      roughness: 0.35,
-      metalness: 0.15,
-    })
-
-    this.mesh = new THREE.Mesh(geometry, material)
-    this.mesh.position.set(x, 0, z)
-  }
-}
+type Update = (delta: number, int: SceneInterface) => void
 
 export class Scene {
   private scene: THREE.Scene
@@ -32,12 +16,13 @@ export class Scene {
   private resizeObserver: ResizeObserver
   private timer: THREE.Timer
 
-  private width: number
-  private height: number
-  private toAnimate: Set<Animate>
-  private cells: Cell[][]
+  readonly width: number
+  readonly height: number
+  private toUpdate: Set<Update>
+  private snake: Snake
+  private cells: Cell[]
   private hand: PlayerHand
-  lastHandRecord: Ref<HandRecord | null | undefined> = shallowRef(undefined) // for logs
+  readonly lastHandRecord: Ref<HandRecord | null | undefined> = shallowRef(undefined) // for logs
 
   #resize() {
     const width = this.canvas.clientWidth
@@ -67,24 +52,29 @@ export class Scene {
     const timer = new THREE.Timer()
     timer.connect(document)
 
-    const toAnimate = new Set<Animate>()
+    const toUpdate = new Set<Update>()
 
+    const int: SceneInterface = {
+      getCells: () => this.cells,
+      getHandRecord: () => this.lastHandRecord.value
+    }
     renderer.setAnimationLoop((time) => {
       timer.update(time)
       const delta = timer.getDelta()
 
-      camera.rotateOnAxis(new THREE.Vector3(0, 1, 0), delta * Math.PI / 20)
-      for (const anim of toAnimate) anim(delta)
+      for (const cell of this.cells) cell.reset()
+      camera.lookAt(this.snake.pos.x, 0.0, this.snake.pos.z)
+      // camera.rotateOnAxis(new THREE.Vector3(0, 1, 0), delta * Math.PI / 20)
+      for (const update of toUpdate) update(delta, int)
+      for (const cell of this.cells) cell.applyEmits()
       renderer.render(scene, camera)
     })
 
-    const cells: Cell[][] = []
+    const cells: Cell[] = []
     for (let x = 0; x < height; x++) {
-      cells[x] = []
       for (let z = 0; z < width; z++) {
-        const cell = new Cell(x, z)
-        cells[x][z] = cell
-        scene.add(cell.mesh)
+        const cell = new Cell(scene, x, z)
+        cells[x * width + z] = cell
       }
     }
 
@@ -96,11 +86,14 @@ export class Scene {
     this.timer = timer
     this.width = width
     this.height = height
-    this.toAnimate = toAnimate
+    this.toUpdate = toUpdate
     this.cells = cells
 
+    this.snake = new Snake(2, 2) //this.height/2, this.width/2)
+    this.toUpdate.add((delta, int) => this.snake.update(delta, int))
+
     this.hand = new PlayerHand(handCanvas)
-    this.toAnimate.add(() => {
+    this.toUpdate.add(() => {
         const r = this.hand.tick();
         if (r !== this.lastHandRecord.value) this.lastHandRecord.value = r
     })
@@ -119,15 +112,12 @@ export class Scene {
     this.timer.disconnect()
     this.timer.dispose()
 
-    this.toAnimate.clear()
+    this.toUpdate.clear()
     this.hand.dispose()
     this.scene.clear()
 
-    for (const row of this.cells) {
-      for (const cell of row) {
-        cell.mesh.geometry.dispose();
-        (cell.mesh.material as THREE.MeshStandardMaterial).dispose()
-      }
+    for (const cell of this.cells) {
+      cell.dispose()
     }
   }
 }
