@@ -9,12 +9,21 @@ export class EnemySnake {
   private speed: number = 7.0
   private dirSpeed: number = 2.5
   
-  pos: Vec2 = new Vec2(0, 0)
+  length: number = 0
+  private pos: Vec2
   private theta: number = 0.0
   private dtheta: number = 0.0
-  private length: number = 0
   private posSnapshots: Vec2[] = new Array() // previous positions of the head, which form the tail
   private deltaAcc = 0.0
+
+  constructor(worldDims: Vec2) {
+    // Spawn from a random wall
+    const r = Math.random()
+    if      (r < 0.25) this.pos = new Vec2(0, worldDims.z * Math.random())
+    else if (r < 0.5)  this.pos = new Vec2(worldDims.x - 1, worldDims.z * Math.random())
+    else if (r < 0.75) this.pos = new Vec2(worldDims.x * Math.random(), 0)
+    else               this.pos = new Vec2(worldDims.x * Math.random(), worldDims.z - 1)
+  }
 
   #updateSnapshots() {
     let last = this.posSnapshots.at(-1)
@@ -40,15 +49,16 @@ export class EnemySnake {
   }
 
   #display(cells: Cell[]) {
-    let color = new THREE.Color(0x990000)
-    let t = 0.0
+    let t = 0.0 // accumulated density
     for (const snap of this.posSnapshots.concat([this.pos]).reverse()) {
-      const pulser = new CellPulser(color.clone(), snap, this.radius)
-      
       t += this.density
+
+      const color = (t < 10) ? new THREE.Color(0x110022).lerp(new THREE.Color(0x990000), t**2/100) : new THREE.Color(0x990000)
       const hsl = {h: 0, s: 0, l: 0}
       color.getHSL(hsl)
-      color.setHSL(hsl.h, hsl.s, 0.4 + 0.2*(Math.sin(t/3)+1)/2)
+      color.setHSL(hsl.h, hsl.s, 0.4 + 0.2*(-Math.cos(t/3)+1)/2)
+
+      const pulser = new CellPulser(color, snap, this.radius)
       pulser.emit(cells)
     }
   }
@@ -56,17 +66,8 @@ export class EnemySnake {
   getSnapshots(): Vec2[] {
     return this.posSnapshots
   }
-
-  reset(pos: Vec2) {
-    this.pos = pos
-    this.length = 0
-    this.theta = 0.0
-    this.dtheta = 0.0
-    this.posSnapshots = new Array()
-  }
   
   update(delta: number, scene: SceneInterface) {
-    this.length = scene.getSnakeLength() / 2
     this.deltaAcc += delta
 
     // Update angle

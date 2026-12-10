@@ -13,7 +13,7 @@ import { ScoreText } from './ScoreText.js'
 import { Vec2 } from './Vec2.js'
 import { Coin } from './Coin.js'
 import { AudioSource } from './AudioSource.js'
-import { EnemySnake } from './EnemySnake.js'
+import { EnemyNest } from './EnemyNest.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
@@ -37,7 +37,7 @@ export class Scene {
   private toUpdate = new Set<Update>()
   private cells: Cell[] = new Array()
   private snake = new Snake()
-  private enemySnake = new EnemySnake()
+  private enemyNest = new EnemyNest()
   private pivot = new THREE.Object3D()
   private scoreText?: ScoreText
   private lengthText?: ScoreText
@@ -108,7 +108,7 @@ export class Scene {
     })
 
     this.toUpdate.add((delta, int) => this.snake.update(delta, int))
-    this.toUpdate.add((delta, int) => this.enemySnake.update(delta, int))
+    this.toUpdate.add((delta, int) => this.enemyNest.update(delta, int))
 
     this.coin = new Coin(new Vec2(this.height, this.width))
     this.toUpdate.add((_delta, int) => this.coin.update(int))
@@ -134,7 +134,7 @@ export class Scene {
   start() {
     // Reset objects
     this.snake.reset(new Vec2(this.height/4, this.width/2))
-    this.enemySnake.reset(new Vec2(this.height * Math.random(), this.width * Math.random()))
+    this.enemyNest.reset()
     this.scoreText?.reset()
     this.coin.reset()
     this.timer.reset()
@@ -151,7 +151,7 @@ export class Scene {
       playPingAt: (pos) => this.coinAudio.playPingAt(pos),
 
       getSnakeLength: () => this.snake.getLength(),
-      getEnemySnakeSnapshots: () => this.enemySnake.getSnapshots()
+      getEnemySnakeSnapshots: () => this.enemyNest.getSnapshots()
     }
 
     // Set main loop
