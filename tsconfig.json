@@ -2,7 +2,7 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": false,
-    "noCheck": true,
+    "noCheck": false,
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",

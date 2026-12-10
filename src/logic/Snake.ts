@@ -11,7 +11,7 @@ export class Snake {
   dead: boolean = true
 	
   readonly radius: number = 0.6
-	readonly length: number = INITIAL_LENGTH
+	private length: number = INITIAL_LENGTH
 	private density: number = 0.5
 	private speed: number = 7.0
   private dirSpeed: number = 2.5
@@ -51,15 +51,21 @@ export class Snake {
     }
   }
 
-  #checkDeath(worldDims: Vec2) {
+  #checkDeath(scene: SceneInterface) {
     if (this.dead) return
     this.dead = true
 
     // Collision with border
+    const worldDims = scene.getWorldDims()
     if (
       this.pos.x <= this.radius || this.pos.x >= worldDims.x - this.radius ||
       this.pos.z <= this.radius || this.pos.z >= worldDims.z - this.radius
     ) return
+
+    // Collision with enemy snake
+    for (const snap of scene.getEnemySnakeSnapshots()) {
+      if (this.pos.minus(snap).length() < 1.2*this.radius) return
+    }
 
     // Collision with itself
     for (const snap of this.posSnapshots.toReversed().slice(1.6*this.radius/this.density + 1)) {
@@ -85,6 +91,10 @@ export class Snake {
     }
   }
 
+  getLength(): number {
+    return this.length
+  }
+
   reset(pos: Vec2) {
     this.pos = pos
     this.length = INITIAL_LENGTH
@@ -95,7 +105,7 @@ export class Snake {
   }
 	
 	update(delta: number, scene: SceneInterface) {
-    this.#checkDeath(scene.getWorldDims())
+    this.#checkDeath(scene)
     this.#addScore(delta, scene)
 
     // Update angle

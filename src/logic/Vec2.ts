@@ -23,7 +23,18 @@ export class Vec2 {
 	dividedBy(factor: number): Vec2 {
 		return this.times(1.0/factor)
 	}
-	
+
+  clamp(from: Vec2, to: Vec2): Vec2 {
+    return new Vec2(
+      Math.max(from.x, Math.min(to.x, this.x)),
+      Math.max(from.z, Math.min(to.z, this.z))
+    )
+  }
+
+  equals(other: Vec2): boolean {
+    return this.x === other.x && this.z === other.z
+  }
+
 	length(): number {
 		return Math.hypot(this.x, this.z)
 	}

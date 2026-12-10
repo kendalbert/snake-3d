@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "dev": "tsc && npx serve ."
+    "dev": "tsc --noCheck true && npx serve ."
   },
   "devDependencies": {
     "@mediapipe/tasks-vision": "^1.0.1",

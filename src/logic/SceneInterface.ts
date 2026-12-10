@@ -6,8 +6,13 @@ import { Vec2 } from "./Vec2";
 export interface SceneInterface {
   getCells: () => Cell[]
   getWorldDims: () => Vec2
+
   getHandRecord: () => HandRecord | null | undefined
+
   addScore: (score: number) => void
   tryGrabCoin: (pos: Vec2, radius: number) => boolean
   playPingAt: (pos: Vec2) => void
+
+  getSnakeLength: () => number
+  getEnemySnakeSnapshots: () => Vec2[]
 }

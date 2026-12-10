@@ -13,6 +13,7 @@ import { ScoreText } from './ScoreText.js'
 import { Vec2 } from './Vec2.js'
 import { Coin } from './Coin.js'
 import { AudioSource } from './AudioSource.js'
+import { EnemySnake } from './EnemySnake.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
@@ -36,6 +37,7 @@ export class Scene {
   private toUpdate = new Set<Update>()
   private cells: Cell[] = new Array()
   private snake = new Snake()
+  private enemySnake = new EnemySnake()
   private pivot = new THREE.Object3D()
   private scoreText?: ScoreText
   private lengthText?: ScoreText
@@ -85,7 +87,7 @@ export class Scene {
 
     this.timer.connect(document)
 
-    this.coinAudio = new AudioSource(this.scene, this.pivot)
+    this.coinAudio = new AudioSource(this.scene, this.camera)
 
     this.resizeObserver = resizeObserver
     this.width = width
@@ -106,6 +108,7 @@ export class Scene {
     })
 
     this.toUpdate.add((delta, int) => this.snake.update(delta, int))
+    this.toUpdate.add((delta, int) => this.enemySnake.update(delta, int))
 
     this.coin = new Coin(new Vec2(this.height, this.width))
     this.toUpdate.add((_delta, int) => this.coin.update(int))
@@ -120,7 +123,7 @@ export class Scene {
       this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
 
       const backward = Vec2.atAngle(this.snake.theta).times(-1.4)
-      if (this.lengthText) this.lengthText.score = this.snake.length / 10
+      if (this.lengthText) this.lengthText.score = this.snake.getLength() / 10
       this.lengthText?.placeOnCells(this.snake.pos.plus(backward), this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
     })
 
@@ -131,6 +134,7 @@ export class Scene {
   start() {
     // Reset objects
     this.snake.reset(new Vec2(this.height/4, this.width/2))
+    this.enemySnake.reset(new Vec2(this.height * Math.random(), this.width * Math.random()))
     this.scoreText?.reset()
     this.coin.reset()
     this.timer.reset()
@@ -139,10 +143,15 @@ export class Scene {
     const int: SceneInterface = {
       getCells: () => this.cells,
       getWorldDims: () => new Vec2(this.height, this.width),
+
       getHandRecord: () => this.lastHandRecord.value,
+
       addScore: (score) => (this.scoreText) ? this.scoreText.score += score : undefined,
       tryGrabCoin: (pos, radius) => this.coin.tryGetGrabbed(this.coinAudio, pos, radius),
-      playPingAt: (pos) => this.coinAudio.playPingAt(pos)
+      playPingAt: (pos) => this.coinAudio.playPingAt(pos),
+
+      getSnakeLength: () => this.snake.getLength(),
+      getEnemySnakeSnapshots: () => this.enemySnake.getSnapshots()
     }
 
     // Set main loop
