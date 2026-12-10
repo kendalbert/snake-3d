@@ -7,13 +7,7 @@ const FONT_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r186/examples/font
 
 export class ScoreText {
   score = 0
-  private material = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0xffffff,
-    emissiveIntensity: 0.6,
-    roughness: 0.3,
-    metalness: 0.3,
-  })
+  private material: THREE.MeshStandardMaterial
   private spacing = 0.8
 
   private group = new THREE.Group()
@@ -21,9 +15,16 @@ export class ScoreText {
   private font: Font
   private _previous_score = -1
 
-  constructor(parent: THREE.Object3D, font: Font) {
+  constructor(parent: THREE.Object3D, font: Font, color: number) {
     this.font = font
     parent.add(this.group)
+    this.material= new THREE.MeshStandardMaterial({
+      color: color,
+      emissive: color,
+      emissiveIntensity: 0.6,
+      roughness: 0.3,
+      metalness: 0.3,
+    })
   }
 
   reset() {

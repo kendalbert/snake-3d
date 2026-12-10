@@ -15,7 +15,7 @@ const handLog = computed(() => {
 })
 
 onMounted(async () => {
-  controller.value = new Scene(canvas.value!, handCanvas.value!, 60, 60)
+  controller.value = new Scene(canvas.value!, handCanvas.value!, 50, 50)
   try { await controller.value.init() } catch (e) { handError.value = (e as Error).message }
   controller.value.start()
 })
@@ -26,7 +26,7 @@ onBeforeUnmount(() => controller.value?.dispose())
 <template>
   <div id="scene">
     <h1>SNAKE 3D</h1>
-    <div id="scores">Last score: {{ controller?.lastScore }} | Best score: {{ controller?.bestScore }}</div>
+    <div id="scores">Last length: {{ controller?.lastScore }} | Best length: {{ controller?.bestScore }}</div>
     <canvas ref="canvas" />
   </div>
 

@@ -11,7 +11,7 @@ export class Snake {
   dead: boolean = true
 	
   readonly radius: number = 0.6
-	private length: number = INITIAL_LENGTH
+	readonly length: number = INITIAL_LENGTH
 	private density: number = 0.5
 	private speed: number = 7.0
   private dirSpeed: number = 2.5
@@ -57,13 +57,13 @@ export class Snake {
 
     // Collision with border
     if (
-      this.pos.x <= 1 + this.radius || this.pos.x >= worldDims.x - 1 - this.radius ||
-      this.pos.z <= 1 + this.radius || this.pos.z >= worldDims.z - 1 - this.radius
+      this.pos.x <= this.radius || this.pos.x >= worldDims.x - this.radius ||
+      this.pos.z <= this.radius || this.pos.z >= worldDims.z - this.radius
     ) return
 
     // Collision with itself
-    for (const snap of this.posSnapshots.slice(1, -1)) {
-      if (this.pos.minus(snap).length() < this.density) return
+    for (const snap of this.posSnapshots.toReversed().slice(1.6*this.radius/this.density + 1)) {
+      if (this.pos.minus(snap).length() < 1.2*this.radius) return
     }
     this.dead = false
   }
@@ -74,14 +74,14 @@ export class Snake {
     // Collect coin
     if (scene.tryGrabCoin(this.pos, this.radius)) {
       this.length += 10
-      scene.addScore(250)
+      scene.addScore(200)
     }
     
     // Gain score over time
     this.elapsedTime += delta
-    while (this.elapsedTime > 1.0) {
-      this.elapsedTime -= 1.0
-      scene.addScore(10)
+    while (this.elapsedTime > 0.5) {
+      this.elapsedTime -= 0.5
+      scene.addScore(5)
     }
   }
 

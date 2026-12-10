@@ -38,6 +38,7 @@ export class Scene {
   private snake = new Snake()
   private pivot = new THREE.Object3D()
   private scoreText?: ScoreText
+  private lengthText?: ScoreText
   private coin: Coin
   private hand: PlayerHand
 
@@ -112,7 +113,17 @@ export class Scene {
 
   async init() {
     const font = await ScoreText.loadFont()
-    this.scoreText = new ScoreText(this.scene, font)
+    this.scoreText = new ScoreText(this.scene, font, 0xffffff)
+    this.lengthText = new ScoreText(this.scene, font, 0xffff88)
+    this.toUpdate.add(() => { // show scores
+      const start = this.snake.radius + 2.5
+      this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
+
+      const backward = Vec2.atAngle(this.snake.theta).times(-1.4)
+      if (this.lengthText) this.lengthText.score = this.snake.length / 10
+      this.lengthText?.placeOnCells(this.snake.pos.plus(backward), this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
+    })
+
     await this.hand.start()
     this.lastHandRecord.value = null
   }
@@ -140,21 +151,17 @@ export class Scene {
       const delta = this.timer.getDelta()
 
       if (this.snake.dead) {
-        if (this.scoreText) this.lastScore.value = this.scoreText.score
+        if (this.lengthText) this.lastScore.value = this.lengthText.score
         this.bestScore.value = Math.max(this.bestScore.value, this.lastScore.value)
         this.start()
       }
 
       for (const cell of this.cells) cell.reset()
-      for (const update of this.toUpdate) update(delta, int)
+      for (const update of this.toUpdate) update(delta, int) // hand, textScores, snake...
       for (const cell of this.cells) cell.applyEmits(this.width, this.height)
 
       this.pivot.position.set(this.snake.pos.x, 0, this.snake.pos.z)
       this.pivot.rotation.y = Math.PI / 2 - this.snake.theta
-
-      const start = this.snake.radius + 2.0
-      this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
-
       this.camera.lookAt(this.snake.pos.x, 1.5, this.snake.pos.z)
       this.composer.render()
     })
