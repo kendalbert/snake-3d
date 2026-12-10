@@ -51,19 +51,25 @@ export class Snake {
     }
   }
 
-  #checkDeath(worldDims: Vec2) {
+  #checkDeath(scene: SceneInterface) {
     if (this.dead) return
     this.dead = true
 
     // Collision with border
+    const worldDims = scene.getWorldDims()
     if (
-      this.pos.x <= 1 + this.radius || this.pos.x >= worldDims.x - 1 - this.radius ||
-      this.pos.z <= 1 + this.radius || this.pos.z >= worldDims.z - 1 - this.radius
+      this.pos.x <= this.radius || this.pos.x >= worldDims.x - this.radius ||
+      this.pos.z <= this.radius || this.pos.z >= worldDims.z - this.radius
     ) return
 
+    // Collision with enemy snake
+    for (const snap of scene.getEnemySnakeSnapshots()) {
+      if (this.pos.minus(snap).length() < 1.2*this.radius) return
+    }
+
     // Collision with itself
-    for (const snap of this.posSnapshots.slice(1, -1)) {
-      if (this.pos.minus(snap).length() < this.density) return
+    for (const snap of this.posSnapshots.toReversed().slice(1.6*this.radius/this.density + 1)) {
+      if (this.pos.minus(snap).length() < 1.2*this.radius) return
     }
     this.dead = false
   }
@@ -74,15 +80,19 @@ export class Snake {
     // Collect coin
     if (scene.tryGrabCoin(this.pos, this.radius)) {
       this.length += 10
-      scene.addScore(250)
+      scene.addScore(200)
     }
     
     // Gain score over time
     this.elapsedTime += delta
-    while (this.elapsedTime > 1.0) {
-      this.elapsedTime -= 1.0
-      scene.addScore(10)
+    while (this.elapsedTime > 0.5) {
+      this.elapsedTime -= 0.5
+      scene.addScore(5)
     }
+  }
+
+  getLength(): number {
+    return this.length
   }
 
   reset(pos: Vec2) {
@@ -95,7 +105,7 @@ export class Snake {
   }
 	
 	update(delta: number, scene: SceneInterface) {
-    this.#checkDeath(scene.getWorldDims())
+    this.#checkDeath(scene)
     this.#addScore(delta, scene)
 
     // Update angle

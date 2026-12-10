@@ -13,10 +13,11 @@ import { ScoreText } from './ScoreText.js'
 import { Vec2 } from './Vec2.js'
 import { Coin } from './Coin.js'
 import { AudioSource } from './AudioSource.js'
+import { EnemyNest } from './EnemyNest.js'
 
 type Update = (delta: number, int: SceneInterface) => void
 
-export class SceneClass {
+export class Scene {
   readonly width: number
   readonly height: number
   readonly lastHandRecord: Ref<HandRecord | null | undefined> = shallowRef(undefined) // for logs
@@ -36,8 +37,10 @@ export class SceneClass {
   private toUpdate = new Set<Update>()
   private cells: Cell[] = new Array()
   private snake = new Snake()
+  private enemyNest = new EnemyNest()
   private pivot = new THREE.Object3D()
   private scoreText?: ScoreText
+  private lengthText?: ScoreText
   private coin: Coin
   private hand: PlayerHand
 
@@ -84,7 +87,7 @@ export class SceneClass {
 
     this.timer.connect(document)
 
-    this.coinAudio = new AudioSource(this.scene, this.pivot)
+    this.coinAudio = new AudioSource(this.scene, this.camera)
 
     this.resizeObserver = resizeObserver
     this.width = width
@@ -105,6 +108,7 @@ export class SceneClass {
     })
 
     this.toUpdate.add((delta, int) => this.snake.update(delta, int))
+    this.toUpdate.add((delta, int) => this.enemyNest.update(delta, int))
 
     this.coin = new Coin(new Vec2(this.height, this.width))
     this.toUpdate.add((_delta, int) => this.coin.update(int))
@@ -112,7 +116,17 @@ export class SceneClass {
 
   async init() {
     const font = await ScoreText.loadFont()
-    this.scoreText = new ScoreText(this.scene, font)
+    this.scoreText = new ScoreText(this.scene, font, 0xffffff)
+    this.lengthText = new ScoreText(this.scene, font, 0xffff88)
+    this.toUpdate.add(() => { // show scores
+      const start = this.snake.radius + 2.5
+      this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
+
+      const backward = Vec2.atAngle(this.snake.theta).times(-1.4)
+      if (this.lengthText) this.lengthText.score = this.snake.getLength() / 10
+      this.lengthText?.placeOnCells(this.snake.pos.plus(backward), this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
+    })
+
     await this.hand.start()
     this.lastHandRecord.value = null
   }
@@ -120,6 +134,7 @@ export class SceneClass {
   start() {
     // Reset objects
     this.snake.reset(new Vec2(this.height/4, this.width/2))
+    this.enemyNest.reset()
     this.scoreText?.reset()
     this.coin.reset()
     this.timer.reset()
@@ -128,10 +143,15 @@ export class SceneClass {
     const int: SceneInterface = {
       getCells: () => this.cells,
       getWorldDims: () => new Vec2(this.height, this.width),
+
       getHandRecord: () => this.lastHandRecord.value,
+
       addScore: (score) => (this.scoreText) ? this.scoreText.score += score : undefined,
       tryGrabCoin: (pos, radius) => this.coin.tryGetGrabbed(this.coinAudio, pos, radius),
-      playPingAt: (pos) => this.coinAudio.playPingAt(pos)
+      playPingAt: (pos) => this.coinAudio.playPingAt(pos),
+
+      getSnakeLength: () => this.snake.getLength(),
+      getEnemySnakeSnapshots: () => this.enemyNest.getSnapshots()
     }
 
     // Set main loop
@@ -140,21 +160,17 @@ export class SceneClass {
       const delta = this.timer.getDelta()
 
       if (this.snake.dead) {
-        if (this.scoreText) this.lastScore.value = this.scoreText.score
+        if (this.lengthText) this.lastScore.value = this.lengthText.score
         this.bestScore.value = Math.max(this.bestScore.value, this.lastScore.value)
         this.start()
       }
 
       for (const cell of this.cells) cell.reset()
-      for (const update of this.toUpdate) update(delta, int)
+      for (const update of this.toUpdate) update(delta, int) // hand, textScores, snake...
       for (const cell of this.cells) cell.applyEmits(this.width, this.height)
 
       this.pivot.position.set(this.snake.pos.x, 0, this.snake.pos.z)
       this.pivot.rotation.y = Math.PI / 2 - this.snake.theta
-
-      const start = this.snake.radius + 2.0
-      this.scoreText?.placeOnCells(this.snake.pos, this.pivot.rotation.y, start, (x, z) => this.#cellTopAt(x, z))
-
       this.camera.lookAt(this.snake.pos.x, 1.5, this.snake.pos.z)
       this.composer.render()
     })

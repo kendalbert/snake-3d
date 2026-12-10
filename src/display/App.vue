@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Scene from './SceneFront.vue'
+import Scene from './Scene.vue'
 </script>
 
 <template>
