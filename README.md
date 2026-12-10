@@ -4,18 +4,14 @@ Auteur: Kendal Albert
 ## Prérequis
 
 * `npm` (testé à la version 11.21.3)
-* Typescript (`tsc`) > 5
+* (Pour recompiler le Typescript: `tsc` > 5)
+
+Le code Javascript est déjà compilé.
 
 ## Utilisation
 
 ### Lancement
-Depuis le dossier d'origine, lancer:
-```
-tsc
-npx serve .
-```
-
-Ou `npm run dev`, qui regroupe les deux.
+Depuis le dossier d'origine, lancer `npx serve .` ou `npm run dev`.
 
 ### Jeu
 Placez l'une de vos mains, paume face à votre caméra.
@@ -48,6 +44,8 @@ Lancer `npm install` n'est pas nécessaire pour lancer l'application car celle-c
 
 ### /tsconfig.json
 Configuration pour Typescript.
+
+Le Javascript peut être recompilé avec Typescript via la commande `npm run build`.
 
 ## Fonctionnalités
 * Une boucle principale suivant une pipeline Aquisition -> Interaction -> Rendu, où les deux premières phases utilisent les fonctions `update` des différents éléments personnalisés de la scène.
